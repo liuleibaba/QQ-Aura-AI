@@ -1,9 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import { ViewState } from '../App';
-import { Search, FolderKanban, Users, Clock, LayoutGrid, List, Sparkles, FileText, Image as ImageIcon, Link2, Download, ChevronDown } from 'lucide-react';
+import { Search, FolderKanban, Users, Clock, LayoutGrid, List, Sparkles, FileText, Image as ImageIcon, Link2, Download, ChevronDown, TrendingUp, X } from 'lucide-react';
 import KnowledgeCard from './KnowledgeCard';
 import AuraAssistantModal from './AuraAssistantModal';
-import { knowledgeData, SmartBundleLevel1, KnowledgeItem, WakeupItem } from '../mockData';
+import { knowledgeData, SmartBundleLevel1, KnowledgeItem, WakeupItem, weeklyHighlightSources } from '../mockData';
 
 interface Props {
     onNavigate: (view: ViewState, params?: any) => void;
@@ -29,13 +29,25 @@ export default function SpaceHome({ onNavigate, initialParams, globalWakeupData,
     const [ddlQueue, setDdlQueue] = useState<any[]>([]);
     const [isDdlDone, setIsDdlDone] = useState(false);
 
+    // 本周闪光点置顶卡片
+    const [highlightCard, setHighlightCard] = useState<WakeupItem | null>(null);
+    const [isHighlightExpanded, setIsHighlightExpanded] = useState(false);
+
     useEffect(() => {
         // 无条件从全局同步最新的 DDL 列表
         const allDdls = globalWakeupData.filter(item => item.type === 'ddl');
         setDdlQueue(allDdls);
 
         if (initialParams) {
-            if (initialParams.type === 'intent' || initialParams.type === 'frequent') {
+            if (initialParams.type === 'highlight') {
+                // 命中本周闪光点入口，置顶展示统计卡片
+                setHighlightCard(initialParams as WakeupItem);
+                setIsHighlightExpanded(true);
+                if (initialParams.keyword) {
+                    setHighlightKeyword(initialParams.keyword);
+                    setTimeout(() => setHighlightKeyword(''), 1500);
+                }
+            } else if (initialParams.type === 'intent' || initialParams.type === 'frequent') {
                 if (initialParams.keyword) {
                     setSearchFilter(initialParams.keyword);
                     setHighlightKeyword(initialParams.keyword);
@@ -272,7 +284,96 @@ export default function SpaceHome({ onNavigate, initialParams, globalWakeupData,
             {/* 主体卡片区 */}
             <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4 relative">
 
-                {/* ------ [按主题 Theme 渲染流] ------ */}
+            {/* 本周闪光点卡片（点击首页"本周闪光点"胶囊跳转后在顶部展示；随主体内容一同滚动） */}
+            {activeTab === 'topic' && highlightCard && (
+                <div className="bg-white rounded-xl p-4 shadow-sm border border-purple-100 relative overflow-hidden shrink-0 animate-[fadeIn_0.3s_ease-out]">
+                    {/* 左侧紫色色条，与 DDL 橙色色条样式呼应 */}
+                    <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-purple-400 to-indigo-400 rounded-l-xl" />
+
+                    {/* 关闭按钮 */}
+                    <button
+                        onClick={() => setHighlightCard(null)}
+                        className="absolute top-2 right-2 w-6 h-6 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors z-10"
+                    >
+                        <X size={14} />
+                    </button>
+
+                    {/* 头部：标题 */}
+                    <div
+                        className="flex items-start gap-3 cursor-pointer pr-6"
+                        onClick={() => setIsHighlightExpanded(!isHighlightExpanded)}
+                    >
+                        <div className="shrink-0 w-9 h-9 rounded-lg bg-purple-50 flex items-center justify-center">
+                            <span className="text-[18px]">🌟</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-[12px] text-purple-600 font-bold tracking-wide">本周闪光点</span>
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-50 text-purple-500 border border-purple-100">本周</span>
+                            </div>
+                            <h3 className="font-bold text-[16px] text-gray-900 mt-0.5 tracking-tight">
+                                {highlightCard.highlightTopic}
+                            </h3>
+                        </div>
+                        <ChevronDown
+                            size={18}
+                            className={`text-gray-400 transition-transform mt-1 ${isHighlightExpanded ? 'rotate-180' : ''}`}
+                        />
+                    </div>
+
+                    {/* 数据条 */}
+                    <div className="mt-3 flex items-center gap-2">
+                        <TrendingUp size={13} className="text-purple-500 shrink-0" />
+                        <div className="text-[12.5px] text-gray-600">
+                            <span className="font-bold text-purple-600">占本周存入内容 {highlightCard.highlightPercent}%</span>
+                            <span className="text-gray-300 mx-1.5">·</span>
+                            <span className="text-gray-700">共 {highlightCard.highlightCount} 条</span>
+                        </div>
+                    </div>
+
+                    {/* 进度条 */}
+                    <div className="mt-2 h-1 w-full rounded-full bg-gray-100 overflow-hidden">
+                        <div
+                            className="h-full rounded-full bg-gradient-to-r from-purple-400 to-indigo-400 transition-all duration-700"
+                            style={{ width: `${highlightCard.highlightPercent}%` }}
+                        />
+                    </div>
+
+                    <p className="mt-2.5 text-[12px] text-gray-500 leading-relaxed">
+                        这是你本周投入最多的方向，继续深耕，闪光点会越来越亮 ✨
+                    </p>
+
+                    {/* 来源列表 */}
+                    {isHighlightExpanded && (
+                        <div className="mt-3 pt-3 border-t border-gray-100 animate-[fadeIn_0.25s_ease-out]">
+                            <div className="flex items-center justify-between mb-2">
+                                <span className="text-[12px] text-gray-700 font-bold">附来源列表</span>
+                                <span className="text-[11px] text-gray-400">{weeklyHighlightSources.length} 条记录</span>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                {weeklyHighlightSources.map(src => (
+                                    <div
+                                        key={src.id}
+                                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-purple-50/60 transition-colors cursor-pointer"
+                                    >
+                                        <div className="w-7 h-7 rounded-lg bg-gray-50 border border-gray-100 flex items-center justify-center shrink-0">
+                                            {getIconForType(src.type)}
+                                        </div>
+                                        <div className="flex flex-col flex-1 min-w-0">
+                                            <span className="text-[12.5px] font-semibold text-gray-800 truncate">{src.title}</span>
+                                            <span className="text-[10.5px] text-gray-400 truncate mt-0.5">
+                                                {src.sourceGroup} · {src.dateStr}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* ------ [按主题 Theme 渲染流] ------ */}
                 {activeTab === 'topic' && (
                     displayData.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-20 opacity-50">

@@ -270,15 +270,28 @@ export const knowledgeData: SmartBundleLevel1[] = [
 // Feature 4: 任务驱动的主动唤醒数据
 export interface WakeupItem {
     id: string;
-    type: 'ddl' | 'intent' | 'frequent';
+    type: 'ddl' | 'intent' | 'frequent' | 'highlight';
     title: string;
     subtitle?: string;
     keyword?: string; // 用于跳转 SpaceHome 后自动搜索和锚点高亮
     dueDateStr?: string; // DDL 特有：绝对 ISO 时间字符串或相对时间标识
     docCount?: number;   // DDL 特有：关联文档数量
+    // highlight 特有字段：本周闪光点
+    highlightTopic?: string;     // 主题名，如 "3D建模"
+    highlightPercent?: number;   // 占比百分比，如 48
+    highlightCount?: number;     // 本周存入数量，如 15
 }
 
 export let wakeupData: WakeupItem[] = [
+    {
+        id: 'w4',
+        type: 'highlight',
+        title: '本周闪光点：3D建模',
+        keyword: '3D',
+        highlightTopic: '3D建模',
+        highlightPercent: 48,
+        highlightCount: 15
+    },
     {
         id: 'w2',
         type: 'intent',
@@ -292,4 +305,31 @@ export let wakeupData: WakeupItem[] = [
         title: '最近常看：Three.js 与 3D 空间交互开发指南',
         keyword: 'Three.js'
     }
+];
+
+// 本周闪光点的来源列表（用于置顶卡片展开后展示）
+export interface HighlightSourceItem {
+    id: string;
+    title: string;
+    sourceGroup: string;
+    dateStr: string;
+    type: 'pdf' | 'image' | 'text' | 'link';
+}
+
+export const weeklyHighlightSources: HighlightSourceItem[] = [
+    { id: 'hs1', title: 'Three.js 与 3D 空间交互开发指南.pdf', sourceGroup: '前端图形学交流群', dateStr: '2026-05-04', type: 'pdf' },
+    { id: 'hs2', title: 'Blender 室内灯光预设.blend', sourceGroup: 'Blender课程群', dateStr: '2026-05-04', type: 'text' },
+    { id: 'hs3', title: 'Rhino 快捷键大全.pdf', sourceGroup: '3D建模资源群', dateStr: '2026-05-03', type: 'pdf' },
+    { id: 'hs4', title: 'NURBS 建模实战案例.pdf', sourceGroup: '3D建模资源群', dateStr: '2026-05-03', type: 'pdf' },
+    { id: 'hs5', title: 'Three.js 性能优化技巧.link', sourceGroup: '前端图形学交流群', dateStr: '2026-05-02', type: 'link' },
+    { id: 'hs6', title: '低多边形角色模型素材包.zip', sourceGroup: 'Blender课程群', dateStr: '2026-05-02', type: 'text' },
+    { id: 'hs7', title: '次世代材质制作流程.pdf', sourceGroup: 'Blender课程群', dateStr: '2026-05-01', type: 'pdf' },
+    { id: 'hs8', title: 'WebGL 着色器入门图解.png', sourceGroup: '前端图形学交流群', dateStr: '2026-05-01', type: 'image' },
+    { id: 'hs9', title: '3D 打印模型修复指南.pdf', sourceGroup: '3D建模资源群', dateStr: '2026-04-30', type: 'pdf' },
+    { id: 'hs10', title: 'Cinema 4D 动画基础.pdf', sourceGroup: '3D建模资源群', dateStr: '2026-04-30', type: 'pdf' },
+    { id: 'hs11', title: 'GLSL 着色语言速查表.png', sourceGroup: '前端图形学交流群', dateStr: '2026-04-29', type: 'image' },
+    { id: 'hs12', title: 'Substance Painter 贴图工作流.link', sourceGroup: 'Blender课程群', dateStr: '2026-04-29', type: 'link' },
+    { id: 'hs13', title: 'PBR 材质原理详解.pdf', sourceGroup: 'Blender课程群', dateStr: '2026-04-28', type: 'pdf' },
+    { id: 'hs14', title: '3D 资产命名规范.pdf', sourceGroup: '3D建模资源群', dateStr: '2026-04-28', type: 'pdf' },
+    { id: 'hs15', title: 'Three.js 后处理特效集.link', sourceGroup: '前端图形学交流群', dateStr: '2026-04-27', type: 'link' }
 ];

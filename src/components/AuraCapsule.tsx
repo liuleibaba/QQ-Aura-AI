@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ViewState } from '../App';
-import { ChevronRight, BellRing, Lightbulb, Flame } from 'lucide-react';
+import { ChevronRight, BellRing, Lightbulb, Flame, Sparkles } from 'lucide-react';
 import { WakeupItem } from '../mockData';
 
 interface Props {
@@ -66,14 +66,15 @@ export default function AuraCapsule({ onNavigate, globalWakeupData }: Props) {
         return enrichedItem;
     });
 
-    // 重新排序：紧急DDL优先(1) > 常看推荐(2) > 普通DDL(3) > 猜你需要(4)
+    // 重新排序：紧急DDL优先(1) > 本周闪光点(2) > 常看推荐(3) > 普通DDL(4) > 猜你需要(5)
     processedWakeupData.sort((a, b) => {
         const getPriority = (item: ProcessedWakeupItem) => {
             if (item.type === 'ddl' && item.isUrgent) return 1;
-            if (item.type === 'frequent') return 2;
-            if (item.type === 'ddl' && !item.isUrgent) return 3;
-            if (item.type === 'intent') return 4;
-            return 5;
+            if (item.type === 'highlight') return 2;
+            if (item.type === 'frequent') return 3;
+            if (item.type === 'ddl' && !item.isUrgent) return 4;
+            if (item.type === 'intent') return 5;
+            return 6;
         };
         return getPriority(a) - getPriority(b);
     });
@@ -86,6 +87,8 @@ export default function AuraCapsule({ onNavigate, globalWakeupData }: Props) {
                 return <Lightbulb size={15} className="text-blue-500" />;
             case 'frequent':
                 return <Flame size={15} className="text-red-500" />;
+            case 'highlight':
+                return <Sparkles size={15} className="text-purple-500 animate-[twinkle_1.6s_ease-in-out_infinite]" />;
             default:
                 return null;
         }
@@ -94,10 +97,14 @@ export default function AuraCapsule({ onNavigate, globalWakeupData }: Props) {
     const getTypeTitle = (item: ProcessedWakeupItem) => {
         if (item.type === 'frequent') return '最近常看';
         if (item.type === 'intent') return '猜你需要';
+        if (item.type === 'highlight') return '本周闪光点';
         return item.isUrgent ? '紧急待办' : '待办事项';
     };
 
     const getCleanTitle = (item: ProcessedWakeupItem) => {
+        if (item.type === 'highlight' && item.highlightTopic) {
+            return `🌟 ${item.highlightTopic}`;
+        }
         if (item.title.includes('：')) {
             return item.title.split('：')[1].trim();
         }
@@ -112,6 +119,10 @@ export default function AuraCapsule({ onNavigate, globalWakeupData }: Props) {
                 @keyframes wiggle {
                     0%, 100% { transform: rotate(-10deg); }
                     50% { transform: rotate(10deg); }
+                }
+                @keyframes twinkle {
+                    0%, 100% { transform: scale(1); opacity: 1; }
+                    50% { transform: scale(1.15); opacity: 0.85; }
                 }
             `}</style>
 
@@ -134,10 +145,10 @@ export default function AuraCapsule({ onNavigate, globalWakeupData }: Props) {
                         >
                             {/* 左侧：UI和标题 */}
                             <div className="flex items-center gap-1.5 shrink-0">
-                                <div className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${item.type === 'intent' ? 'bg-blue-50' : item.type === 'frequent' ? 'bg-red-50' : 'bg-orange-50'}`}>
+                                <div className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${item.type === 'intent' ? 'bg-blue-50' : item.type === 'frequent' ? 'bg-red-50' : item.type === 'highlight' ? 'bg-gradient-to-br from-purple-50 to-indigo-50' : 'bg-orange-50'}`}>
                                     {getIconForType(item.type)}
                                 </div>
-                                <span className={`text-[13px] font-bold tracking-tight ${item.type === 'intent' ? 'text-blue-600' : item.type === 'frequent' ? 'text-red-500' : 'text-orange-600'}`}>
+                                <span className={`text-[13px] font-bold tracking-tight ${item.type === 'intent' ? 'text-blue-600' : item.type === 'frequent' ? 'text-red-500' : item.type === 'highlight' ? 'text-purple-600' : 'text-orange-600'}`}>
                                     {getTypeTitle(item)}
                                 </span>
                             </div>
@@ -148,6 +159,11 @@ export default function AuraCapsule({ onNavigate, globalWakeupData }: Props) {
                                     <span className="text-[12px] text-gray-700 truncate flex-1 font-medium">
                                         {getCleanTitle(item)}
                                     </span>
+                                    {item.type === 'highlight' && item.highlightPercent != null && (
+                                        <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-purple-50 text-purple-600 border-purple-200">
+                                            {item.highlightPercent}%
+                                        </span>
+                                    )}
                                     {item.urgencyText && (
                                         <span className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${(item as any).isUrgent ? 'animate-[pulse_2s_ease-in-out_infinite] bg-red-100/80 text-red-600 border-red-200' : 'bg-orange-50 text-orange-600 border-orange-100'}`}>
                                             {item.urgencyText}
